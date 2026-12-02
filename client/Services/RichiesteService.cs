@@ -10,6 +10,7 @@ public class RichiesteService
   public RichiesteService(HttpClient httpClient)
   {
     _httpClient = httpClient;
+
   }
 
   public async Task<List<RichiestaModel>> GetRichieste()

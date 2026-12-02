@@ -7,3 +7,5 @@ public class RichiestaInputModel
   public int? CategoriaId { get; set; }
   public string Motivazione { get; set; } = "";
 }
+
+
