@@ -1,0 +1,58 @@
+@page "/responsabile"
+@attribute [Authorize(Roles = "Responsabile")]
+@inject RichiesteService Servizio
+@inject DialogService Dialog
+
+<RadzenText TextStyle="TextStyle.H5">Tutte le richieste</RadzenText>
+
+<RadzenAlert AlertStyle="AlertStyle.Danger" Visible="@(errore != null)" AllowClose="false">@errore</RadzenAlert>
+
+@if (loading)
+{
+  <p>Caricamento...</p>
+}
+else
+{
+  <RadzenDataGrid Data="@richieste" TItem="RichiestaModel" AllowPaging="true" PageSize="5" AllowSorting="true">
+    <Columns>
+      <RadzenDataGridColumn TItem="RichiestaModel" Property="Richiedente" Title="Richiedente" />
+      <RadzenDataGridColumn TItem="RichiestaModel" Property="Categoria" Title="Categoria" />
+      <RadzenDataGridColumn TItem="RichiestaModel" Property="DataInizio" Title="Inizio" FormatString="{0:dd/MM/yyyy}" />
+      <RadzenDataGridColumn TItem="RichiestaModel" Property="DataFine" Title="Fine" FormatString="{0:dd/MM/yyyy}" />
+      <RadzenDataGridColumn TItem="RichiestaModel" Property="Motivazione" Title="Motivazione" />
+      <RadzenDataGridColumn TItem="RichiestaModel" Property="Stato" Title="Stato" />
+      <RadzenDataGridColumn TItem="RichiestaModel" Property="Valutatore" Title="Valutatore" />
+      <RadzenDataGridColumn TItem="RichiestaModel" Title="Azioni" Sortable="false" Width="100px">
+        <Template Context="r">
+          @* solo il responsabile può eliminare le richieste già approvate *@
+          @if (r.Stato == "Approvato")
+          {
+            <RadzenButton Icon="delete" Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Danger"
+                          Click="@(() => Elimina(r))" />
+          }
+        </Template>
+      </RadzenDataGridColumn>
+    </Columns>
+  </RadzenDataGrid>
+}
+
+@code {
+  private List<RichiestaModel> richieste = new();
+  private string? errore;
+  private bool loading = true;
+
+  protected override async Task OnInitializedAsync()
+  {
+    await Ricarica();
+    loading = false;
+  }
+
+  private async Task Ricarica() => richieste = await Servizio.GetRichieste();
+
+  private async Task Elimina(RichiestaModel r)
+  {
+    if (await Dialog.Confirm("Eliminare questa richiesta approvata?", "Conferma") != true) return;
+    errore = await Servizio.Elimina(r.RichiestaId);
+    await Ricarica();
+  }
+}

@@ -1,7 +1,49 @@
 @page "/dipendente"
-
 @attribute [Authorize(Roles = "Dipendente")]
-@inject RichiesteService RichiesteService
+@inject RichiesteService Servizio
+@inject DialogService Dialog
+
+<RadzenText TextStyle="TextStyle.H5">
+  @(idInModifica == null ? "Nuova richiesta" : $"Modifica richiesta n. {idInModifica}")
+</RadzenText>
+
+<RadzenAlert AlertStyle="AlertStyle.Danger" Visible="@(errore != null)" AllowClose="false">@errore</RadzenAlert>
+
+<RadzenTemplateForm TItem="RichiestaInputModel" Data="@model" Submit="@Salva">
+  <RadzenStack Gap="1rem" Style="max-width: 500px">
+    <RadzenFormField Text="Data inizio">
+      <RadzenDatePicker @bind-Value="model.DataInizio" Name="DataInizio" DateFormat="dd/MM/yyyy" />
+    </RadzenFormField>
+    <RadzenRequiredValidator Component="DataInizio" Text="Data inizio obbligatoria" />
+
+    <RadzenFormField Text="Data fine">
+      <RadzenDatePicker @bind-Value="model.DataFine" Name="DataFine" DateFormat="dd/MM/yyyy" />
+    </RadzenFormField>
+    <RadzenRequiredValidator Component="DataFine" Text="Data fine obbligatoria" />
+
+    <RadzenFormField Text="Categoria">
+      <RadzenDropDown @bind-Value="model.CategoriaId" Name="Categoria" Data="@categorie" TextProperty="Descrizione"
+                      ValueProperty="CategoriaId" />
+    </RadzenFormField>
+    <RadzenRequiredValidator Component="Categoria" Text="Categoria obbligatoria" />
+
+    <RadzenFormField Text="Motivazione">
+      <RadzenTextArea @bind-Value="model.Motivazione" Name="Motivazione" Rows="3" />
+    </RadzenFormField>
+    <RadzenRequiredValidator Component="Motivazione" Text="Motivazione obbligatoria" />
+
+    <RadzenStack Orientation="Orientation.Horizontal" Gap="0.5rem">
+      <RadzenButton ButtonType="ButtonType.Submit"
+                    Text="@(idInModifica == null ? "Invia richiesta" : "Salva modifiche")" IsBusy="@occupato" />
+      @if (idInModifica != null)
+      {
+        <RadzenButton Text="Annulla" ButtonStyle="ButtonStyle.Light" Click="@Annulla" />
+      }
+    </RadzenStack>
+  </RadzenStack>
+</RadzenTemplateForm>
+
+<RadzenText TextStyle="TextStyle.H5" Style="margin-top: 2rem">Le mie richieste</RadzenText>
 
 @if (loading)
 {
@@ -9,60 +51,93 @@
 }
 else
 {
-  <RadzenDataGrid AllowPaging="true" PageSize="5" ColumnWidth="150px" AllowFiltering="true" Data="@richieste"
-                  TItem="RichiestaModel">
+  <RadzenDataGrid Data="@richieste" TItem="RichiestaModel" AllowPaging="true" PageSize="5" AllowSorting="true">
     <Columns>
-      <RadzenDataGridColumn TItem="RichiestaModel" Property="RichiestaId" Title="ID" Width="80px"
-                            TextAlign="TextAlign.Center"></RadzenDataGridColumn>
-      <RadzenDataGridColumn TItem="RichiestaModel" Property="DataRichiesta" Title="DataRichiesta" Width="80px"
-                            TextAlign="TextAlign.Center"></RadzenDataGridColumn>
-      <RadzenDataGridColumn TItem="RichiestaModel" Property="DataInizio" Title="DataInizio" Width="80px"
-                            TextAlign="TextAlign.Center"></RadzenDataGridColumn>
-      <RadzenDataGridColumn TItem="RichiestaModel" Property="DataFine" Title="DataFine" Width="80px"
-                            TextAlign="TextAlign.Center"></RadzenDataGridColumn>
-      <RadzenDataGridColumn TItem="RichiestaModel" Property="Motivazione" Title="Motivazione" Width="80px"
-                            TextAlign="TextAlign.Center"></RadzenDataGridColumn>
-      <RadzenDataGridColumn TItem="RichiestaModel" Property="Stato" Title="Stato" Width="80px"
-                            TextAlign="TextAlign.Center"></RadzenDataGridColumn>
-      <RadzenDataGridColumn TItem="RichiestaModel" Property="CategoriaId" Title="CategoriaId" Width="80px"
-                            TextAlign="TextAlign.Center"></RadzenDataGridColumn>
-      <RadzenDataGridColumn TItem="RichiestaModel" Property="Categoria" Title="Categoria" Width="80px"
-                            TextAlign="TextAlign.Center"></RadzenDataGridColumn>
-      <RadzenDataGridColumn TItem="RichiestaModel" Property="DataValutazione" Title="DataValutazione" Width="80px"
-                            TextAlign="TextAlign.Center"></RadzenDataGridColumn>
-      <RadzenDataGridColumn TItem="RichiestaModel" Property="Valutatore" Title="Valutatore" Width="80px"
-                            TextAlign="TextAlign.Center"></RadzenDataGridColumn>
-      <RadzenDataGridColumn TItem="RichiestaModel" Title="Azioni" Sortable="false" Filterable="false" Width="120px"
-                            TextAlign="TextAlign.Center">
-        @* <Template Context="richiesta">
-          <RadzenButton Icon="edit" ButtonStyle="ButtonStyle.Light" Size="ButtonSize.Small"
-                        Click="@(() => ModificaProdotto())" />
-          <RadzenButton Icon="delete" ButtonStyle="ButtonStyle.Danger" Size="ButtonSize.Small"
-                        Click="@(() => EliminaProdotto())" />
-        </Template> *@
+      <RadzenDataGridColumn TItem="RichiestaModel" Property="Categoria" Title="Categoria" />
+      <RadzenDataGridColumn TItem="RichiestaModel" Property="DataInizio" Title="Inizio" FormatString="{0:dd/MM/yyyy}" />
+      <RadzenDataGridColumn TItem="RichiestaModel" Property="DataFine" Title="Fine" FormatString="{0:dd/MM/yyyy}" />
+      <RadzenDataGridColumn TItem="RichiestaModel" Property="Motivazione" Title="Motivazione" />
+      <RadzenDataGridColumn TItem="RichiestaModel" Property="Stato" Title="Stato" />
+      <RadzenDataGridColumn TItem="RichiestaModel" Title="Azioni" Sortable="false" Width="120px">
+        <Template Context="r">
+          @if (r.Stato == "In attesa") @* l'API accetta modifica/eliminazione solo in attesa *@
+          {
+            <RadzenButton Icon="edit" Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Light"
+                          Click="@(() => Modifica(r))" />
+            <RadzenButton Icon="delete" Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Danger"
+                          Click="@(() => Elimina(r))" />
+          }
+        </Template>
       </RadzenDataGridColumn>
-
     </Columns>
-
   </RadzenDataGrid>
-
 }
 
 @code {
- 
   private List<RichiestaModel> richieste = new();
-  
-  bool loading = true;
+  private List<CategoriaModel> categorie = new();
+  private RichiestaInputModel model = new();
+  private int? idInModifica; // null = sto creando, valorizzato = sto modificando
+  private string? errore;
+  private bool loading = true;
+  private bool occupato;
+
   protected override async Task OnInitializedAsync()
   {
+    categorie = await Servizio.GetCategorie();
+    await Ricarica();
     loading = false;
-    await RichiesteService.GetRichieste();
-    
-
   }
 
-  
+  private async Task Ricarica() => richieste = await Servizio.GetRichieste();
 
+  private async Task Salva(RichiestaInputModel m)
+  {
+    // L'API controlla già questo caso, ma così l'errore compare subito
+    if (m.DataFine < m.DataInizio)
+    {
+      errore = "La data di fine non può precedere quella di inizio.";
+      return;
+    }
 
+    occupato = true;
+    errore = idInModifica == null
+        ? await Servizio.Crea(m)
+        : await Servizio.Modifica(idInModifica.Value, m);
+    occupato = false;
+
+    if (errore != null) return;
+
+    Annulla(); // svuota il form e torna in modalità "nuova"
+    await Ricarica();
+  }
+
+  private void Modifica(RichiestaModel r)
+  {
+    idInModifica = r.RichiestaId;
+    errore = null;
+    // DateOnly -> DateTime per il DatePicker
+    model = new RichiestaInputModel
+    {
+      DataInizio = r.DataInizio.ToDateTime(TimeOnly.MinValue),
+      DataFine = r.DataFine.ToDateTime(TimeOnly.MinValue),
+      CategoriaId = r.CategoriaId,
+      Motivazione = r.Motivazione
+    };
+  }
+
+  private void Annulla()
+  {
+    idInModifica = null;
+    model = new();
+    errore = null;
+  }
+
+  private async Task Elimina(RichiestaModel r)
+  {
+    if (await Dialog.Confirm("Eliminare questa richiesta?", "Conferma") != true) return;
+    errore = await Servizio.Elimina(r.RichiestaId);
+    await Ricarica();
+  }
 }
 
