@@ -32,6 +32,28 @@ public class RichiesteService
   public async Task<string?> Elimina(int id) =>
       await Esito(await _http.DeleteAsync($"api/richieste/{id}"));
 
+
+  public async Task<List<RichiestaModel>> GetDaApprovare() =>
+      await _http.GetFromJsonAsync<List<RichiestaModel>>("api/richieste/da-approvare") ?? new();
+
+  public async Task<string?> Approva(int id) =>
+      await Esito(await _http.PutAsync($"api/richieste/{id}/approva", null));
+
+  public async Task<string?> Rifiuta(int id) =>
+      await Esito(await _http.PutAsync($"api/richieste/{id}/rifiuta", null));
+
+
+  public async Task<List<StatisticaModel>> GetStatistiche(int? utenteId, DateTime? mese)
+  {
+    var parametri = new List<string>();
+    if (utenteId != null) parametri.Add($"utenteId={utenteId}");
+    if (mese != null) parametri.Add($"mese={mese.Value:yyyy-MM}");   // il formato che l'API si aspetta
+
+    var url = "api/statistiche" + (parametri.Count > 0 ? "?" + string.Join("&", parametri) : "");
+    return await _http.GetFromJsonAsync<List<StatisticaModel>>(url) ?? new();
+  }
+
+
   // null = ok; altrimenti il testo che l'API ha messo nel 400
   private static async Task<string?> Esito(HttpResponseMessage resp)
   {
@@ -40,4 +62,9 @@ public class RichiesteService
       return await resp.Content.ReadAsStringAsync();
     return "Operazione non riuscita";
   }
+
+
+
+
+
 }

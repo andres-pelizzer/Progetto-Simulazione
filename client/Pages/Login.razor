@@ -1,9 +1,15 @@
 @page "/login"
+@layout AuthLayout
 @inject AuthService Auth
 @inject NavigationManager Nav
 
-<RadzenCard Style="max-width: 420px; margin: 3rem auto;">
-    <RadzenText TextStyle="TextStyle.H5">Accedi</RadzenText>
+<RadzenCard Style="width: 100%; max-width: 420px; padding: 2rem;">
+    <RadzenStack AlignItems="AlignItems.Center" Gap="0.25rem" Style="margin-bottom: 1.5rem">
+        <RadzenIcon Icon="event_available" Style="font-size: 2.5rem; color: var(--rz-primary)" />
+        <RadzenText TextStyle="TextStyle.H5" Style="margin: 0">App Permessi</RadzenText>
+        <RadzenText TextStyle="TextStyle.Body2" Style="color: var(--rz-text-secondary-color)">Accedi per continuare
+        </RadzenText>
+    </RadzenStack>
 
     <RadzenAlert AlertStyle="AlertStyle.Danger" Visible="@(errore != null)" AllowClose="false">@errore</RadzenAlert>
 

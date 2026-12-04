@@ -15,4 +15,8 @@ public class RichiestaModel
   // null finché la richiesta è "In attesa"
   public DateTime? DataValutazione { get; set; }
   public string? Valutatore { get; set; }
+
+  public string? Richiedente { get; set; }
+
+  public int UtenteId { get; set; }
 }

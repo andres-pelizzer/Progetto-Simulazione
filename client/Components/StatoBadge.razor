@@ -1,0 +1,12 @@
+<RadzenBadge BadgeStyle="@Stile" Text="@Stato" IsPill="true" />
+
+@code {
+  [Parameter] public string Stato { get; set; } = "";
+
+  private BadgeStyle Stile => Stato switch
+  {
+    "Approvato" => BadgeStyle.Success,
+    "Rifiutato" => BadgeStyle.Danger,
+    _ => BadgeStyle.Warning // "In attesa"
+  };
+}

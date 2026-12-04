@@ -130,3 +130,19 @@ Authorization: Bearer {{loginDip.response.body.$.token}}
 ### Il responsabile elimina la richiesta approvata: 204
 DELETE {{Api_HostAddress}}/api/richieste/{{nuova.response.body.$.richiestaId}}
 Authorization: Bearer {{loginResp.response.body.$.token}}
+
+### Statistiche, tutte (responsabile): 200
+GET {{Api_HostAddress}}/api/statistiche
+Authorization: Bearer {{loginResp.response.body.$.token}}
+
+### Statistiche di ottobre 2026: 200
+GET {{Api_HostAddress}}/api/statistiche?mese=2026-10
+Authorization: Bearer {{loginResp.response.body.$.token}}
+
+### Statistiche con mese non valido: 400
+GET {{Api_HostAddress}}/api/statistiche?mese=ottobre
+Authorization: Bearer {{loginResp.response.body.$.token}}
+
+### Statistiche con token dipendente: 403
+GET {{Api_HostAddress}}/api/statistiche
+Authorization: Bearer {{loginDip.response.body.$.token}}

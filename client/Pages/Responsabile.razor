@@ -2,6 +2,25 @@
 @attribute [Authorize(Roles = "Responsabile")]
 @inject RichiesteService Servizio
 @inject DialogService Dialog
+<RadzenText TextStyle="TextStyle.H5">Richieste da approvare</RadzenText>
+
+<RadzenDataGrid Data="@daApprovare" TItem="RichiestaModel" AllowPaging="true" PageSize="5">
+  <Columns>
+    <RadzenDataGridColumn TItem="RichiestaModel" Property="Richiedente" Title="Richiedente" />
+    <RadzenDataGridColumn TItem="RichiestaModel" Property="Categoria" Title="Categoria" />
+    <RadzenDataGridColumn TItem="RichiestaModel" Property="DataInizio" Title="Inizio" FormatString="{0:dd/MM/yyyy}" />
+    <RadzenDataGridColumn TItem="RichiestaModel" Property="DataFine" Title="Fine" FormatString="{0:dd/MM/yyyy}" />
+    <RadzenDataGridColumn TItem="RichiestaModel" Property="Motivazione" Title="Motivazione" />
+    <RadzenDataGridColumn TItem="RichiestaModel" Title="Azioni" Sortable="false" Width="120px">
+      <Template Context="r">
+        <RadzenButton Icon="check" Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Success"
+                      Click="@(() => Valuta(r, true))" />
+        <RadzenButton Icon="close" Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Danger"
+                      Click="@(() => Valuta(r, false))" />
+      </Template>
+    </RadzenDataGridColumn>
+  </Columns>
+</RadzenDataGrid>
 
 <RadzenText TextStyle="TextStyle.H5">Tutte le richieste</RadzenText>
 
@@ -37,6 +56,7 @@ else
 }
 
 @code {
+  private List<RichiestaModel> daApprovare = new();
   private List<RichiestaModel> richieste = new();
   private string? errore;
   private bool loading = true;
@@ -46,8 +66,16 @@ else
     await Ricarica();
     loading = false;
   }
-
-  private async Task Ricarica() => richieste = await Servizio.GetRichieste();
+  private async Task Valuta(RichiestaModel r, bool approva)
+  {
+    errore = approva ? await Servizio.Approva(r.RichiestaId) : await Servizio.Rifiuta(r.RichiestaId);
+    await Ricarica();
+  }
+  private async Task Ricarica()
+  {
+    richieste = await Servizio.GetRichieste();
+    daApprovare = await Servizio.GetDaApprovare();
+  }
 
   private async Task Elimina(RichiestaModel r)
   {

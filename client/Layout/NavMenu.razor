@@ -1,48 +1,47 @@
-﻿@inject AuthService Auth
+﻿@inherits LayoutComponentBase
+@inject AuthService Auth
 @inject NavigationManager Nav
 
-<div class="top-row ps-3 navbar navbar-dark">
-    <div class="container-fluid">
-        <a class="navbar-brand" href="">App Permessi</a>
-        <button title="Navigation menu" class="navbar-toggler" @onclick="ToggleNavMenu">
-            <span class="navbar-toggler-icon"></span>
-        </button>
-    </div>
-</div>
+<RadzenComponents />
 
-<div class="@NavMenuCssClass nav-scrollable" @onclick="ToggleNavMenu">
-    <nav class="nav flex-column">
+<RadzenLayout>
+    <RadzenHeader>
+        <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center"
+                     JustifyContent="JustifyContent.SpaceBetween" Style="height: 100%; padding: 0 1rem">
+            <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0.5rem">
+                <RadzenSidebarToggle Click="@(() => sidebarAperta = !sidebarAperta)" />
+                <RadzenIcon Icon="event_available" />
+                <RadzenText TextStyle="TextStyle.H6" Style="margin: 0">App Permessi</RadzenText>
+            </RadzenStack>
 
-        <AuthorizeView Roles="Dipendente">
-            <div class="nav-item px-3">
-                <NavLink class="nav-link" href="dipendente">Le mie richieste</NavLink>
-            </div>
-        </AuthorizeView>
+            <AuthorizeView Context="auth">
+                <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0.75rem">
+                    <RadzenBadge BadgeStyle="BadgeStyle.Info" IsPill="true"
+                                 Text="@auth.User.FindFirst("role")?.Value" />
+                    <RadzenButton Icon="logout" Text="Esci" Variant="Variant.Outlined" ButtonStyle="ButtonStyle.Light"
+                                  Size="ButtonSize.Small" Click="@Logout" />
+                </RadzenStack>
+            </AuthorizeView>
+        </RadzenStack>
+    </RadzenHeader>
 
-        <AuthorizeView Roles="Responsabile">
-            <div class="nav-item px-3">
-                <NavLink class="nav-link" href="responsabile">Richieste da approvare</NavLink>
-            </div>
-        </AuthorizeView>
+    <RadzenSidebar @bind-Expanded="sidebarAperta">
+        <NavMenu />
+    </RadzenSidebar>
 
-        <AuthorizeView>
-            <div class="nav-item px-3">
-                <a class="nav-link" href="#" @onclick="Logout" @onclick:preventDefault>Esci</a>
-            </div>
-        </AuthorizeView>
-
-    </nav>
-</div>
+    <RadzenBody>
+        <div style="padding: 1.5rem; max-width: 1200px; margin: 0 auto;">
+            @Body
+        </div>
+    </RadzenBody>
+</RadzenLayout>
 
 @code {
-    private bool collapseNavMenu = true;
-    private string? NavMenuCssClass => collapseNavMenu ? "collapse" : null;
-
-    private void ToggleNavMenu() => collapseNavMenu = !collapseNavMenu;
+    private bool sidebarAperta = true;
 
     private async Task Logout()
     {
-        await Auth.LogoutAsync(); // cancella il token e avvisa Blazor
+        await Auth.LogoutAsync();
         Nav.NavigateTo("/login");
     }
 }

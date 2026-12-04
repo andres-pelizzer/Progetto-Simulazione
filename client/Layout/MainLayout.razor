@@ -1,17 +1,47 @@
 ﻿@inherits LayoutComponentBase
-<div class="page">
-    <div class="sidebar">
-        <NavMenu />
-    </div>
+@inject AuthService Auth
+@inject NavigationManager Nav
 
-    <main>
-        <div class="top-row px-4">
-            <a href="https://learn.microsoft.com/aspnet/core/" target="_blank">About</a>
-        </div>
-
-        <article class="content px-4">
-            @Body
-        </article>
-    </main>
-</div>
 <RadzenComponents />
+
+<RadzenLayout>
+    <RadzenHeader>
+        <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center"
+                     JustifyContent="JustifyContent.SpaceBetween" Style="height: 100%; padding: 0 1rem">
+            <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0.5rem">
+                <RadzenSidebarToggle Click="@(() => sidebarAperta = !sidebarAperta)" />
+                <RadzenIcon Icon="event_available" />
+                <RadzenText TextStyle="TextStyle.H6" Style="margin: 0">App Permessi</RadzenText>
+            </RadzenStack>
+
+            <AuthorizeView Context="auth">
+                <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0.75rem">
+                    <RadzenBadge BadgeStyle="BadgeStyle.Info" IsPill="true"
+                                 Text="@auth.User.FindFirst("role")?.Value" />
+                    <RadzenButton Icon="logout" Text="Esci" Variant="Variant.Outlined" ButtonStyle="ButtonStyle.Light"
+                                  Size="ButtonSize.Small" Click="@Logout" />
+                </RadzenStack>
+            </AuthorizeView>
+        </RadzenStack>
+    </RadzenHeader>
+
+    <RadzenSidebar @bind-Expanded="sidebarAperta">
+        <NavMenu />
+    </RadzenSidebar>
+
+    <RadzenBody>
+        <div style="padding: 1.5rem; max-width: 1200px; margin: 0 auto;">
+            @Body
+        </div>
+    </RadzenBody>
+</RadzenLayout>
+
+@code {
+    private bool sidebarAperta = true;
+
+    private async Task Logout()
+    {
+        await Auth.LogoutAsync();
+        Nav.NavigateTo("/login");
+    }
+}

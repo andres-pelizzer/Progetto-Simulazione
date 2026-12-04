@@ -1,0 +1,70 @@
+@page "/statistiche"
+@attribute [Authorize(Roles = "Responsabile")]
+@inject RichiesteService Servizio
+
+<RadzenText TextStyle="TextStyle.H5">Giorni di permesso approvati</RadzenText>
+
+<RadzenAlert AlertStyle="AlertStyle.Danger" Visible="@(errore != null)" AllowClose="false">@errore</RadzenAlert>
+
+<RadzenStack Orientation="Orientation.Horizontal" Gap="1rem" Wrap="FlexWrap.Wrap" Style="margin-bottom: 1rem">
+  <RadzenFormField Text="Dipendente">
+    <RadzenDropDown @bind-Value="utenteId" Data="@dipendenti" TextProperty="Nome" ValueProperty="UtenteId"
+                    AllowClear="true" />
+  </RadzenFormField>
+
+  <RadzenFormField Text="Mese">
+    <RadzenDatePicker @bind-Value="mese" DateFormat="MM/yyyy" ShowDays="false" AllowClear="true" />
+  </RadzenFormField>
+
+  <RadzenButton Text="Applica filtri" Click="@Carica" IsBusy="@occupato" />
+</RadzenStack>
+
+<RadzenDataGrid Data="@statistiche" TItem="StatisticaModel" AllowSorting="true" AllowPaging="true" PageSize="10">
+  <EmptyTemplate>Nessun permesso approvato con questi filtri.</EmptyTemplate>
+  <Columns>
+    <RadzenDataGridColumn TItem="StatisticaModel" Property="Dipendente" Title="Dipendente" />
+    <RadzenDataGridColumn TItem="StatisticaModel" Property="Mese" Title="Mese" />
+    <RadzenDataGridColumn TItem="StatisticaModel" Property="GiorniApprovati" Title="Giorni approvati" />
+  </Columns>
+</RadzenDataGrid>
+
+@code {
+  private record Dipendente(int UtenteId, string Nome);
+
+  private List<StatisticaModel> statistiche = new();
+  private List<Dipendente> dipendenti = new();
+  private int? utenteId;
+  private DateTime? mese;
+  private string? errore;
+  private bool occupato;
+
+  protected override async Task OnInitializedAsync()
+  {
+    // Non c'è un endpoint "elenco utenti": i dipendenti per il filtro li ricavo
+    // dalle richieste, che il responsabile vede tutte. Ogni dipendente una volta sola.
+    var richieste = await Servizio.GetRichieste();
+    dipendenti = richieste
+        .GroupBy(r => r.UtenteId)
+        .Select(g => new Dipendente(g.Key, g.First().Richiedente))
+        .OrderBy(d => d.Nome)
+        .ToList();
+
+    await Carica();
+  }
+
+  private async Task Carica()
+  {
+    occupato = true;
+    errore = null;
+    try
+    {
+      statistiche = await Servizio.GetStatistiche(utenteId, mese);
+    }
+    catch (HttpRequestException)
+    {
+      errore = "Impossibile caricare le statistiche.";
+    }
+    occupato = false;
+  }
+}
+
